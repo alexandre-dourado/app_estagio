@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Registre, gerencie e documente suas horas de estágio acadêmico." />
+  <meta name="theme-color" content="#6c63ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Estágio" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Diário de Estágio</title>
+
+  <!-- Google Fonts: Sora (UI) + JetBrains Mono (dados/horas) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome 6 para ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+       DESIGN SYSTEM — CSS CUSTOM PROPERTIES
+       Paleta: Dark mode com acentos vibrantes por contexto de estágio
+    ═══════════════════════════════════════════════════════════════ */
+    :root {
+      /* Cores base */
+      --bg-primary:    #0d0f14;
+      --bg-card:       #141720;
+      --bg-elevated:   #1c2030;
+      --bg-input:      #1a1d26;
+      --border:        rgba(255,255,255,0.07);
+      --border-focus:  rgba(108,99,255,0.5);
+
+      /* Tipografia */
+      --text-primary:  #f0f2ff;
+      --text-secondary:#8b90a8;
+      --text-muted:    #555a72;
+
+      /* Acentos — sobrescritos dinamicamente por estágio */
+      --accent:        #6c63ff;
+      --accent-light:  #8b83ff;
+      --accent-glow:   rgba(108,99,255,0.15);
+      --accent-dim:    rgba(108,99,255,0.08);
+
+      /* Stages palette */
+      --s1-accent:     #6c63ff;
+      --s1-light:      #8b83ff;
+      --s1-glow:       rgba(108,99,255,0.15);
+      --s1-dim:        rgba(108,99,255,0.08);
+
+      --s2-accent:     #00d4a8;
+      --s2-light:      #33debb;
+      --s2-glow:       rgba(0,212,168,0.15);
+      --s2-dim:        rgba(0,212,168,0.08);
+
+      --s3-accent:     #ff6b6b;
+      --s3-light:      #ff8e8e;
+      --s3-glow:       rgba(255,107,107,0.15);
+      --s3-dim:        rgba(255,107,107,0.08);
+
+      /* Semânticas */
+      --success:       #22c55e;
+      --danger:        #ef4444;
+      --warning:       #f59e0b;
+
+      /* Espaçamentos */
+      --gap-xs:        4px;
+      --gap-sm:        8px;
+      --gap-md:        16px;
+      --gap-lg:        24px;
+      --gap-xl:        32px;
+
+      /* Bordas arredondadas */
+      --radius-sm:     8px;
+      --radius-md:     12px;
+      --radius-lg:     16px;
+      --radius-xl:     24px;
+
+      /* Sombras / Neumorphism escuro */
+      --shadow-card:   0 4px 24px rgba(0,0,0,0.4), 0 1px 4px rgba(0,0,0,0.3);
+      --shadow-inset:  inset 0 2px 8px rgba(0,0,0,0.4), inset 0 -1px 2px rgba(255,255,255,0.03);
+      --shadow-raised: 0 2px 0 rgba(255,255,255,0.04), 0 -1px 0 rgba(0,0,0,0.3);
+
+      /* Transição padrão */
+      --transition:    0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ─── RESET & BASE ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Textura sutil de fundo */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% -10%, var(--accent-dim) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, var(--accent-dim) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+      transition: background-image 0.5s ease;
+    }
+
+    /* ─── LAYOUT ────────────────────────────────────────────────── */
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: var(--gap-md);
+      padding-bottom: 80px; /* space for FAB */
+    }
+
+    /* ─── HEADER ────────────────────────────────────────────────── */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--gap-md) 0 var(--gap-lg);
+      gap: var(--gap-md);
+    }
+
+    .app-header__brand {
+      display: flex;
+      align-items: center;
+      gap: var(--gap-sm);
+    }
+
+    .brand-icon {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: var(--radius-sm);
+      display: grid; place-items: center;
+      font-size: 18px;
+      box-shadow: 0 0 20px var(--accent-glow), var(--shadow-raised);
+      transition: background var(--transition), box-shadow var(--transition);
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-subtitle {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: var(--gap-sm);
+    }
+
+    /* ─── BOTÃO ÍCONE ───────────────────────────────────────────── */
+    .btn-icon {
+      width: 40px; height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      display: grid; place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all var(--transition);
+      box-shadow: var(--shadow-raised);
+    }
+
+    .btn-icon:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    /* ─── STAGE SWITCHER ────────────────────────────────────────── */
+    .stage-switcher {
+      display: flex;
+      gap: var(--gap-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 6px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: var(--gap-lg);
+    }
+
+    .stage-tab {
+      flex: 1;
+      padding: 10px var(--gap-sm);
+      border-radius: var(--radius-md);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Sora', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 16px var(--accent-glow), var(--shadow-raised);
+    }
+
+    .stage-tab:not(.active):hover {
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+    }
+
+    /* ─── CARDS ─────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--gap-lg);
+      box-shadow: var(--shadow-card);
+      margin-bottom: var(--gap-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-light), transparent);
+      opacity: 0.3;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: var(--gap-md);
+      display: flex;
+      align-items: center;
+      gap: var(--gap-sm);
+    }
+
+    .card-title i { color: var(--accent); font-size: 0.85rem; }
+
+    /* ─── DASHBOARD ─────────────────────────────────────────────── */
+    .dashboard-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: var(--gap-lg);
+      gap: var(--gap-md);
+    }
+
+    .stage-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .stage-school {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hours-badge {
+      text-align: right;
+    }
+
+    .hours-total {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: var(--accent-light);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .hours-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    /* ─── PROGRESS BAR ──────────────────────────────────────────── */
+    .progress-container { margin-bottom: var(--gap-md); }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .progress-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-light);
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 99px;
+      overflow: hidden;
+      box-shadow: var(--shadow-inset);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-light));
+      box-shadow: 0 0 12px var(--accent-glow);
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+      min-width: 0;
+    }
+
+    .progress-fill.complete {
+      background: linear-gradient(90deg, var(--success), #4ade80);
+      box-shadow: 0 0 12px rgba(34,197,94,0.3);
+    }
+
+    /* ─── STATS GRID ────────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: var(--gap-sm);
+      margin-top: var(--gap-md);
+    }
+
+    .stat-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px var(--gap-sm);
+      text-align: center;
+      box-shadow: var(--shadow-inset);
+    }
+
+    .stat-chip__value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent-light);
+    }
+
+    .stat-chip__label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+
+    /* ─── FORMULÁRIO ────────────────────────────────────────────── */
+    .form-group {
+      margin-bottom: var(--gap-md);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: 'Sora', sans-serif;
+      font-size: 0.9rem;
+      padding: 12px var(--gap-md);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      box-shadow: var(--shadow-inset);
+      appearance: none;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-inset), 0 0 0 3px var(--accent-dim);
+    }
+
+    .form-input::placeholder, .form-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.6;
+    }
+
+    /* Select arrow customizado */
+    .form-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238b90a8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    .form-select option { background: var(--bg-card); color: var(--text-primary); }
+
+    /* Input de horas com sufixo */
+    .input-group {
+      position: relative;
+    }
+
+    .input-group .form-input { padding-right: 50px; }
+
+    .input-suffix {
+      position: absolute;
+      right: var(--gap-md);
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Upload de foto */
+    .photo-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--gap-lg);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      background: var(--bg-input);
+      position: relative;
+    }
+
+    .photo-upload-area:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .photo-upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .photo-upload-area i {
+      font-size: 1.5rem;
+      color: var(--accent);
+      display: block;
+      margin-bottom: var(--gap-sm);
+    }
+
+    .photo-upload-area span {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .photo-preview-wrap {
+      position: relative;
+      display: none;
+    }
+
+    .photo-preview-wrap.has-photo { display: block; }
+
+    .photo-preview-img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .photo-remove-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(15,17,20,0.85);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      display: grid; place-items: center;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .photo-remove-btn:hover { background: var(--danger); color: #fff; }
+
+    /* ─── BOTÕES ────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--gap-sm);
+      padding: 13px var(--gap-lg);
+      border-radius: var(--radius-md);
+      border: none;
+      font-family: 'Sora', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      letter-spacing: 0.01em;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 20px var(--accent-glow), var(--shadow-raised);
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px var(--accent-glow);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-primary.success {
+      background: var(--success);
+      box-shadow: 0 4px 20px rgba(34,197,94,0.3);
+    }
+
+    .btn-primary.updating {
+      background: var(--warning);
+      box-shadow: 0 4px 20px rgba(245,158,11,0.3);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-raised);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.75rem;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Ripple effect */
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .btn:active::after { opacity: 1; }
+
+    /* ─── ACTIVITY FEED ─────────────────────────────────────────── */
+    #activity-list { list-style: none; }
+
+    .activity-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--gap-md);
+      margin-bottom: var(--gap-sm);
+      display: flex;
+      gap: var(--gap-md);
+      align-items: flex-start;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .activity-item:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-dim);
+    }
+
+    .activity-date-badge {
+      min-width: 44px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: var(--radius-sm);
+      padding: 6px 4px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .activity-date-badge .day {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent-light);
+      line-height: 1;
+    }
+
+    .activity-date-badge .month {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .activity-content { flex: 1; min-width: 0; }
+
+    .activity-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--gap-sm);
+      margin-bottom: 4px;
+    }
+
+    .activity-type {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-light);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--accent-dim);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .activity-hours {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .activity-description {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .activity-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .activity-meta {
+      display: flex;
+      gap: var(--gap-sm);
+      align-items: center;
+    }
+
+    .activity-photo-badge {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .activity-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: var(--gap-xl) var(--gap-md);
+      color: var(--text-muted);
+    }
+
+    .empty-state i {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: var(--gap-md);
+      opacity: 0.4;
+    }
+
+    .empty-state p { font-size: 0.88rem; line-height: 1.6; }
+
+    /* ─── MODAL ─────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: flex-end;
+      padding: var(--gap-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition);
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: var(--gap-xl);
+      max-height: 90dvh;
+      overflow-y: auto;
+      transform: translateY(40px);
+      transition: transform var(--transition);
+      box-shadow: 0 -4px 40px rgba(0,0,0,0.5);
+    }
+
+    .modal-overlay.open .modal { transform: translateY(0); }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--gap-xl);
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    /* ─── SETTINGS FORM ─────────────────────────────────────────── */
+    .settings-stage-block {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--gap-md);
+      margin-bottom: var(--gap-md);
+    }
+
+    .settings-stage-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: var(--gap-md);
+      display: flex;
+      align-items: center;
+      gap: var(--gap-sm);
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap-sm);
+    }
+
+    .settings-categories {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--gap-md);
+      margin-bottom: var(--gap-md);
+    }
+
+    .category-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gap-sm);
+      margin-top: var(--gap-sm);
+    }
+
+    .category-tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .category-tag .remove-cat {
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: color var(--transition);
+      font-size: 0.7rem;
+    }
+
+    .category-tag .remove-cat:hover { color: var(--danger); }
+
+    .add-category-row {
+      display: flex;
+      gap: var(--gap-sm);
+      margin-top: var(--gap-sm);
+    }
+
+    .add-category-row .form-input { flex: 1; padding: 8px 12px; font-size: 0.82rem; }
+
+    /* ─── TOAST ─────────────────────────────────────────────────── */
+    #toast-container {
+      position: fixed;
+      top: var(--gap-lg);
+      right: var(--gap-md);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-sm);
+      max-width: 320px;
+    }
+
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px var(--gap-md);
+      display: flex;
+      align-items: center;
+      gap: var(--gap-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-card);
+      animation: toastIn 0.3s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error   { border-left: 3px solid var(--danger);  }
+    .toast.info    { border-left: 3px solid var(--accent);  }
+    .toast i       { font-size: 1rem; }
+    .toast.success i { color: var(--success); }
+    .toast.error   i { color: var(--danger);  }
+    .toast.info    i { color: var(--accent);  }
+
+    /* ─── RELATÓRIO MODAL ───────────────────────────────────────── */
+    #report-textarea {
+      width: 100%;
+      min-height: 300px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      padding: var(--gap-md);
+      resize: vertical;
+      outline: none;
+      line-height: 1.7;
+      box-shadow: var(--shadow-inset);
+    }
+
+    /* ─── INSTALL BANNER ────────────────────────────────────────── */
+    #install-banner {
+      background: linear-gradient(135deg, var(--accent-dim), var(--bg-card));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--gap-md);
+      margin-bottom: var(--gap-md);
+      display: none;
+      align-items: center;
+      gap: var(--gap-md);
+    }
+
+    #install-banner.visible { display: flex; }
+
+    #install-banner p {
+      flex: 1;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    #install-banner strong { color: var(--accent-light); }
+
+    /* ─── SCROLLBAR ─────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ─── UTILITIES ─────────────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: var(--gap-md) 0;
+    }
+
+    .text-muted { color: var(--text-muted); font-size: 0.8rem; }
+    .mt-sm { margin-top: var(--gap-sm); }
+    .mt-md { margin-top: var(--gap-md); }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-sm); }
+
+    /* ─── RESPONSIVE ────────────────────────────────────────────── */
+    @media (max-width: 400px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .settings-row { grid-template-columns: 1fr; }
+    }
+
+    /* ─── TRANSITIONS DE CONTEXTO ───────────────────────────────── */
+    .context-transition {
+      animation: contextSwitch 0.35s ease;
+    }
+
+    @keyframes contextSwitch {
+      0%   { opacity: 0.4; transform: scale(0.98); }
+      100% { opacity: 1;   transform: scale(1); }
+    }
+
+    /* ─── SKELETON LOADER ───────────────────────────────────────── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-card) 50%, var(--bg-elevated) 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.4s infinite;
+      border-radius: var(--radius-sm);
+    }
+
+    @keyframes skeleton-loading {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     ESTRUTURA DO APP
+═══════════════════════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header__brand">
+      <div class="brand-icon" id="brand-icon">📓</div>
+      <div>
+        <div class="brand-title">Diário de Estágio</div>
+        <div class="brand-subtitle" id="user-display-name">Carregando...</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" id="btn-report" title="Gerar Relatório" aria-label="Gerar Relatório">
+        <i class="fa-solid fa-file-lines"></i>
+      </button>
+      <button class="btn-icon" id="btn-backup-download" title="Baixar Backup JSON" aria-label="Baixar Backup">
+        <i class="fa-solid fa-cloud-arrow-down"></i>
+      </button>
+      <button class="btn-icon" id="btn-settings" title="Configurações" aria-label="Configurações">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- BANNER DE INSTALAÇÃO PWA -->
+  <div id="install-banner">
+    <i class="fa-solid fa-mobile-screen-button" style="color:var(--accent); font-size:1.2rem;"></i>
+    <p><strong>Instale o app!</strong> Adicione à tela inicial para usar offline, sem navegador.</p>
+    <button class="btn btn-secondary btn-sm" id="btn-install">Instalar</button>
+    <button class="btn-icon" id="btn-close-banner" style="min-width:32px;height:32px;" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- SELETOR DE ESTÁGIO -->
+  <div class="stage-switcher" role="tablist" aria-label="Selecionar estágio">
+    <button class="stage-tab active" data-stage="0" role="tab" aria-selected="true" id="tab-0">Estágio 1</button>
+    <button class="stage-tab" data-stage="1" role="tab" aria-selected="false" id="tab-1">Estágio 2</button>
+    <button class="stage-tab" data-stage="2" role="tab" aria-selected="false" id="tab-2">Estágio 3</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section class="card" id="dashboard-card" aria-label="Painel de progresso">
+    <div class="dashboard-header">
+      <div>
+        <div class="stage-name" id="dash-stage-name">Estágio 1</div>
+        <div class="stage-school">
+          <i class="fa-solid fa-school"></i>
+          <span id="dash-school-name">—</span>
+        </div>
+      </div>
+      <div class="hours-badge">
+        <div class="hours-total" id="dash-hours-done">0,0</div>
+        <div class="hours-label">horas registradas</div>
+      </div>
+    </div>
+
+    <!-- Barra de Progresso -->
+    <div class="progress-container">
+      <div class="progress-meta">
+        <span class="progress-label" id="dash-progress-label">Meta: 0h concluídas de 120h</span>
+        <span class="progress-pct" id="dash-pct">0%</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progress-bar-wrap">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Grid de estatísticas por tipo de atividade -->
+    <div class="stats-grid" id="stats-grid">
+      <!-- Gerado dinamicamente por JS -->
+    </div>
+  </section>
+
+  <!-- FORMULÁRIO DE REGISTRO -->
+  <section class="card" aria-label="Formulário de registro">
+    <div class="card-title"><i class="fa-solid fa-pen-nib"></i> Novo Registro</div>
+
+    <div class="form-group">
+      <label class="form-label" for="input-date">Data da Atividade</label>
+      <input type="date" class="form-input" id="input-date" required aria-required="true" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="input-type">Tipo de Atividade</label>
+      <select class="form-select" id="input-type" aria-required="true"></select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="input-description">Relato da Atividade</label>
+      <textarea class="form-textarea" id="input-description"
+        placeholder="Descreva as atividades desenvolvidas, conteúdos abordados, observações relevantes..."
+        aria-required="true"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="input-hours">Carga Horária</label>
+      <div class="input-group">
+        <input type="number" class="form-input" id="input-hours"
+          placeholder="2.0" min="0.5" max="24" step="0.5" aria-required="true" />
+        <span class="input-suffix">h</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Foto / Evidência (opcional)</label>
+      <!-- Preview (visível quando há foto) -->
+      <div class="photo-preview-wrap" id="photo-preview-wrap">
+        <img class="photo-preview-img" id="photo-preview-img" src="" alt="Preview da foto" />
+        <button class="photo-remove-btn" id="btn-remove-photo" type="button" aria-label="Remover foto">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <!-- Upload area (visível quando não há foto) -->
+      <div class="photo-upload-area" id="photo-upload-area">
+        <input type="file" id="input-photo" accept="image/*" capture="environment" aria-label="Upload de foto" />
+        <i class="fa-solid fa-camera"></i>
+        <span>Clique ou tire uma foto</span>
+      </div>
+    </div>
+
+    <!-- Campo hidden para armazenar o editingId -->
+    <input type="hidden" id="editing-id" value="" />
+
+    <button class="btn btn-primary" id="btn-save" type="button">
+      <i class="fa-solid fa-floppy-disk"></i>
+      <span id="btn-save-text">Salvar no Diário</span>
+    </button>
+  </section>
+
+  <!-- FEED DE ATIVIDADES -->
+  <section class="card" aria-label="Histórico de atividades">
+    <div class="card-title flex-between">
+      <span><i class="fa-solid fa-list-ul"></i> Histórico</span>
+      <span class="text-muted" id="activity-count">0 registros</span>
+    </div>
+    <ul id="activity-list">
+      <li class="empty-state" id="empty-state">
+        <i class="fa-solid fa-book-open"></i>
+        <p>Nenhum registro ainda.<br>Preencha o formulário acima para começar!</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- RODAPÉ -->
+  <footer style="text-align:center; padding: var(--gap-lg) 0; color: var(--text-muted); font-size:0.72rem;">
+    <label for="backup-restore" class="btn btn-secondary btn-sm" style="cursor:pointer; display:inline-flex; gap:6px; align-items:center;">
+      <i class="fa-solid fa-cloud-arrow-up"></i> Restaurar Backup
+    </label>
+    <input type="file" id="backup-restore" accept=".json" style="display:none;" aria-label="Restaurar backup JSON" />
+    <div style="margin-top: var(--gap-md);">Diário de Estágio · PWA Offline-First</div>
+  </footer>
+
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODAL — CONFIGURAÇÕES
+═══════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="settings-title">
+        <i class="fa-solid fa-gear" style="color:var(--accent); margin-right:8px;"></i>Configurações
+      </h2>
+      <button class="btn-icon" id="btn-close-settings" aria-label="Fechar configurações">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Dados do usuário -->
+    <div class="form-group">
+      <label class="form-label" for="cfg-user-name">Seu Nome</label>
+      <input type="text" class="form-input" id="cfg-user-name" placeholder="Ex: Maria Silva" />
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Blocos de configuração por estágio -->
+    <div id="settings-stages-container">
+      <!-- Gerado dinamicamente por JS -->
+    </div>
+
+    <!-- Categorias de atividade -->
+    <div class="settings-categories">
+      <div class="card-title"><i class="fa-solid fa-tags"></i> Categorias de Atividade</div>
+      <p class="text-muted">Essas categorias são compartilhadas entre todos os estágios.</p>
+      <div class="category-tag-list" id="category-tag-list"></div>
+      <div class="add-category-row mt-sm">
+        <input type="text" class="form-input" id="cfg-new-category" placeholder="Nova categoria..." maxlength="40" />
+        <button class="btn btn-secondary btn-sm" id="btn-add-category" type="button">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-save-settings" type="button">
+      <i class="fa-solid fa-check"></i> Salvar Configurações
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODAL — RELATÓRIO
+═══════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="report-title">
+        <i class="fa-solid fa-file-lines" style="color:var(--accent); margin-right:8px;"></i>Relatório
+      </h2>
+      <button class="btn-icon" id="btn-close-report" aria-label="Fechar relatório">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <p class="text-muted" style="margin-bottom: var(--gap-md);">
+      Relatório do estágio selecionado. Clique em "Copiar" para usar no Word ou e-mail.
+    </p>
+    <textarea id="report-textarea" readonly aria-label="Texto do relatório"></textarea>
+    <div class="grid-2 mt-md">
+      <button class="btn btn-secondary" id="btn-copy-report" type="button">
+        <i class="fa-solid fa-copy"></i> Copiar Tudo
+      </button>
+      <button class="btn btn-primary" id="btn-close-report-2" type="button">
+        <i class="fa-solid fa-check"></i> Fechar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════
+   1. CONSTANTES E CONFIGURAÇÃO PADRÃO
+═══════════════════════════════════════════════════════════════════ */
+const DB_NAME    = 'DiarioEstagioDB';
+const DB_VERSION = 2;
+const STORE_NAME = 'activities';
+const LS_KEY     = 'diario_estagio_config_v2';
+
+/** Configuração padrão — sobrescrita pelo localStorage */
+const DEFAULT_CONFIG = {
+  userName: 'Estagiário(a)',
+  stages: [
+    { name: 'Estágio 1', school: 'Escola / Instituição 1', goal: 120, active: true },
+    { name: 'Estágio 2', school: 'Escola / Instituição 2', goal: 120, active: false },
+    { name: 'Estágio 3', school: 'Escola / Instituição 3', goal: 120, active: false },
+  ],
+  categories: [
+    'Observação', 'Co-participação', 'Regência', 'Planejamento',
+    'Reunião Pedagógica', 'Atividade Extraclasse'
+  ]
+};
+
+/** Paleta de cores por índice de estágio */
+const STAGE_PALETTE = [
+  { accent: '#6c63ff', light: '#8b83ff', glow: 'rgba(108,99,255,0.15)', dim: 'rgba(108,99,255,0.08)' },
+  { accent: '#00d4a8', light: '#33debb', glow: 'rgba(0,212,168,0.15)',   dim: 'rgba(0,212,168,0.08)'   },
+  { accent: '#ff6b6b', light: '#ff8e8e', glow: 'rgba(255,107,107,0.15)', dim: 'rgba(255,107,107,0.08)' },
+];
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   2. ESTADO GLOBAL DA APLICAÇÃO
+═══════════════════════════════════════════════════════════════════ */
+const App = {
+  db: null,           // instância do IndexedDB
+  config: null,       // configuração carregada do localStorage
+  currentStage: 0,    // índice do estágio ativo (0, 1, 2)
+  editingId: null,    // id do registro sendo editado (null = novo)
+  photoBase64: null,  // foto atual em Base64
+  deferredInstall: null, // evento beforeinstallprompt cacheado
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   3. PERSISTÊNCIA — LOCALSTORAGE (Configurações)
+═══════════════════════════════════════════════════════════════════ */
+const Config = {
+  /**
+   * Carrega configuração do localStorage.
+   * Faz merge com os defaults para garantir compatibilidade entre versões.
+   */
+  load() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Deep merge: garante que novos campos dos defaults existam
+        App.config = {
+          ...DEFAULT_CONFIG,
+          ...parsed,
+          stages: DEFAULT_CONFIG.stages.map((def, i) => ({
+            ...def,
+            ...(parsed.stages?.[i] || {}),
+          })),
+          categories: parsed.categories?.length ? parsed.categories : DEFAULT_CONFIG.categories,
+        };
+      } else {
+        App.config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      }
+    } catch (e) {
+      console.error('[Config] Erro ao carregar, usando padrão:', e);
+      App.config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+  },
+
+  /** Persiste configuração atual no localStorage */
+  save() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(App.config));
+    } catch (e) {
+      console.error('[Config] Erro ao salvar:', e);
+      Toast.show('Erro ao salvar configurações.', 'error');
+    }
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   4. PERSISTÊNCIA — INDEXEDDB (Registros de Atividades)
+═══════════════════════════════════════════════════════════════════ */
+const DB = {
+  /**
+   * Abre (ou cria/migra) o banco IndexedDB.
+   * Retorna uma Promise que resolve quando o banco estiver pronto.
+   */
+  open() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          const store = db.createObjectStore(STORE_NAME, {
+            keyPath: 'id',
+            autoIncrement: true,
+          });
+          // Índices para queries eficientes
+          store.createIndex('stageIndex', 'stageIndex', { unique: false });
+          store.createIndex('date',       'date',       { unique: false });
+          console.log('[DB] Object store criado.');
+        }
+      };
+
+      req.onsuccess = (e) => {
+        App.db = e.target.result;
+        console.log('[DB] Banco aberto com sucesso.');
+        resolve(App.db);
+      };
+
+      req.onerror = (e) => {
+        console.error('[DB] Erro ao abrir banco:', e.target.error);
+        reject(e.target.error);
+      };
+    });
+  },
+
+  /**
+   * Adiciona ou atualiza um registro.
+   * @param {Object} activity — objeto com os dados da atividade
+   * @returns {Promise<number>} id do registro salvo
+   */
+  put(activity) {
+    return new Promise((resolve, reject) => {
+      const tx = App.db.transaction(STORE_NAME, 'readwrite');
+      const req = tx.objectStore(STORE_NAME).put(activity);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror  = () => reject(req.error);
+    });
+  },
+
+  /**
+   * Remove um registro pelo id.
+   * @param {number} id
+   */
+  delete(id) {
+    return new Promise((resolve, reject) => {
+      const tx = App.db.transaction(STORE_NAME, 'readwrite');
+      const req = tx.objectStore(STORE_NAME).delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror  = () => reject(req.error);
+    });
+  },
+
+  /**
+   * Retorna todos os registros de um estágio específico, ordenados por data desc.
+   * @param {number} stageIndex
+   */
+  getByStage(stageIndex) {
+    return new Promise((resolve, reject) => {
+      const tx = App.db.transaction(STORE_NAME, 'readonly');
+      const idx = tx.objectStore(STORE_NAME).index('stageIndex');
+      const req = idx.getAll(stageIndex);
+      req.onsuccess = () => {
+        const sorted = req.result.sort((a, b) => b.date.localeCompare(a.date));
+        resolve(sorted);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  },
+
+  /** Retorna TODOS os registros de TODOS os estágios (para backup) */
+  getAll() {
+    return new Promise((resolve, reject) => {
+      const tx = App.db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror  = () => reject(req.error);
+    });
+  },
+
+  /** Deleta todos os registros e reinsere (usado na restauração de backup) */
+  replaceAll(activities) {
+    return new Promise((resolve, reject) => {
+      const tx = App.db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const clearReq = store.clear();
+      clearReq.onsuccess = () => {
+        let count = activities.length;
+        if (count === 0) { resolve(); return; }
+        activities.forEach(act => {
+          const putReq = store.put(act);
+          putReq.onsuccess = () => { if (--count === 0) resolve(); };
+          putReq.onerror   = () => reject(putReq.error);
+        });
+      };
+      clearReq.onerror = () => reject(clearReq.error);
+    });
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   5. SISTEMA DE TOASTS (Notificações)
+═══════════════════════════════════════════════════════════════════ */
+const Toast = {
+  container: null,
+
+  init() { this.container = document.getElementById('toast-container'); },
+
+  /**
+   * Exibe um toast de notificação.
+   * @param {string} message — texto da mensagem
+   * @param {'success'|'error'|'info'} type — tipo visual
+   * @param {number} duration — ms antes de auto-fechar (0 = manual)
+   */
+  show(message, type = 'info', duration = 3000) {
+    const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${message}</span>`;
+    this.container.appendChild(el);
+
+    if (duration > 0) {
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, duration);
+    }
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   6. TEMA — CROMOTERAPIA FUNCIONAL
+═══════════════════════════════════════════════════════════════════ */
+const Theme = {
+  /**
+   * Aplica as CSS variables do estágio ativo ao :root.
+   * Isso propaga o tema instantaneamente para toda a UI.
+   * @param {number} stageIndex
+   */
+  apply(stageIndex) {
+    const palette = STAGE_PALETTE[stageIndex];
+    const root = document.documentElement;
+    root.style.setProperty('--accent',       palette.accent);
+    root.style.setProperty('--accent-light', palette.light);
+    root.style.setProperty('--accent-glow',  palette.glow);
+    root.style.setProperty('--accent-dim',   palette.dim);
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   7. UI — RENDERIZAÇÃO DO DASHBOARD
+═══════════════════════════════════════════════════════════════════ */
+const Dashboard = {
+  /**
+   * Atualiza o dashboard com base nos registros do estágio atual.
+   * @param {Array} activities — registros do estágio
+   */
+  render(activities) {
+    const stage = App.config.stages[App.currentStage];
+    const goal  = stage.goal || 120;
+
+    // Calcula total de horas
+    const totalHours = activities.reduce((sum, a) => sum + (parseFloat(a.hours) || 0), 0);
+    const pct = Math.min(100, (totalHours / goal) * 100);
+
+    // Horas por categoria
+    const byCategory = {};
+    App.config.categories.forEach(cat => { byCategory[cat] = 0; });
+    activities.forEach(a => {
+      if (byCategory[a.type] !== undefined) byCategory[a.type] += parseFloat(a.hours) || 0;
+      else byCategory[a.type] = parseFloat(a.hours) || 0;
+    });
+
+    // Atualiza textos
+    document.getElementById('dash-stage-name').textContent = stage.name;
+    document.getElementById('dash-school-name').textContent = stage.school || '—';
+    document.getElementById('dash-hours-done').textContent = totalHours.toFixed(1).replace('.', ',');
+    document.getElementById('dash-pct').textContent = `${Math.round(pct)}%`;
+    document.getElementById('dash-progress-label').textContent =
+      `Meta: ${totalHours.toFixed(1)}h concluídas de ${goal}h`;
+
+    // Atualiza barra de progresso
+    const fill = document.getElementById('progress-fill');
+    fill.style.width = `${pct}%`;
+    fill.classList.toggle('complete', pct >= 100);
+    document.getElementById('progress-bar-wrap').setAttribute('aria-valuenow', Math.round(pct));
+
+    // Renderiza chips de estatística por categoria
+    const statsGrid = document.getElementById('stats-grid');
+    const relevantCats = Object.entries(byCategory).filter(([, h]) => h > 0);
+    if (relevantCats.length === 0) {
+      statsGrid.innerHTML = '<p class="text-muted" style="grid-column:1/-1; text-align:center; padding:8px 0;">Registre atividades para ver estatísticas por categoria.</p>';
+    } else {
+      statsGrid.innerHTML = relevantCats.map(([cat, hours]) => `
+        <div class="stat-chip">
+          <div class="stat-chip__value">${hours.toFixed(1).replace('.', ',')}h</div>
+          <div class="stat-chip__label">${cat}</div>
+        </div>
+      `).join('');
+    }
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   8. UI — RENDERIZAÇÃO DO FEED DE ATIVIDADES
+═══════════════════════════════════════════════════════════════════ */
+const ActivityFeed = {
+  /**
+   * Renderiza a lista de atividades do estágio atual.
+   * @param {Array} activities
+   */
+  render(activities) {
+    const list      = document.getElementById('activity-list');
+    const emptyState = document.getElementById('empty-state');
+    const countEl   = document.getElementById('activity-count');
+
+    countEl.textContent = `${activities.length} registro${activities.length !== 1 ? 's' : ''}`;
+
+    if (activities.length === 0) {
+      list.innerHTML = '';
+      list.appendChild(emptyState);
+      emptyState.style.display = 'block';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    list.innerHTML = activities.map(act => this._buildItem(act)).join('');
+  },
+
+  /**
+   * Constrói o HTML de um item de atividade.
+   * @param {Object} act
+   */
+  _buildItem(act) {
+    const dateObj = new Date(act.date + 'T12:00:00');
+    const day   = String(dateObj.getDate()).padStart(2, '0');
+    const month = dateObj.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+    const hasPhoto = Boolean(act.photo);
+
+    return `
+      <li class="activity-item" data-id="${act.id}">
+        <div class="activity-date-badge">
+          <div class="day">${day}</div>
+          <div class="month">${month}</div>
+        </div>
+        <div class="activity-content">
+          <div class="activity-header">
+            <span class="activity-type">${this._escapeHtml(act.type)}</span>
+            <span class="activity-hours">${parseFloat(act.hours).toFixed(1).replace('.', ',')}h</span>
+          </div>
+          <p class="activity-description">${this._escapeHtml(act.description)}</p>
+          <div class="activity-footer">
+            <div class="activity-meta">
+              ${hasPhoto ? `<span class="activity-photo-badge"><i class="fa-solid fa-image"></i> Foto</span>` : ''}
+            </div>
+            <div class="activity-actions">
+              <button class="btn btn-secondary btn-sm" onclick="Actions.editActivity(${act.id})" aria-label="Editar registro">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="Actions.deleteActivity(${act.id})" aria-label="Excluir registro">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </li>
+    `;
+  },
+
+  /** Sanitiza strings para prevenir XSS */
+  _escapeHtml(str) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(String(str || '')));
+    return div.innerHTML;
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   9. AÇÕES CRUD — FORMULÁRIO
+═══════════════════════════════════════════════════════════════════ */
+const Actions = {
+  /**
+   * Salva ou atualiza um registro de atividade.
+   * Valida o formulário, persiste no IndexedDB e refresca a UI.
+   */
+  async saveActivity() {
+    const date        = document.getElementById('input-date').value.trim();
+    const type        = document.getElementById('input-type').value;
+    const description = document.getElementById('input-description').value.trim();
+    const hours       = parseFloat(document.getElementById('input-hours').value);
+    const editingId   = App.editingId;
+
+    // ── Validação ──────────────────────────────────────────────
+    if (!date)              { Toast.show('Informe a data da atividade.', 'error');   return; }
+    if (!type)              { Toast.show('Selecione o tipo de atividade.', 'error'); return; }
+    if (!description)       { Toast.show('Descreva a atividade.', 'error');          return; }
+    if (isNaN(hours) || hours <= 0) { Toast.show('Informe uma carga horária válida.', 'error'); return; }
+
+    const activity = {
+      stageIndex:  App.currentStage,
+      date,
+      type,
+      description,
+      hours,
+      photo: App.photoBase64 || null,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (editingId) activity.id = editingId;
+
+    try {
+      await DB.put(activity);
+      const isUpdate = Boolean(editingId);
+      Toast.show(isUpdate ? 'Registro atualizado!' : 'Atividade salva no diário!', 'success');
+      this._feedbackBtn(isUpdate ? 'updated' : 'saved');
+      this.resetForm();
+      await UI.refreshCurrentStage();
+    } catch (e) {
+      console.error('[Actions] Erro ao salvar:', e);
+      Toast.show('Erro ao salvar. Tente novamente.', 'error');
+    }
+  },
+
+  /**
+   * Carrega um registro no formulário para edição.
+   * @param {number} id
+   */
+  async editActivity(id) {
+    // Busca o registro no IndexedDB
+    const activities = await DB.getByStage(App.currentStage);
+    const act = activities.find(a => a.id === id);
+    if (!act) { Toast.show('Registro não encontrado.', 'error'); return; }
+
+    // Popula formulário
+    document.getElementById('input-date').value        = act.date;
+    document.getElementById('input-type').value        = act.type;
+    document.getElementById('input-description').value = act.description;
+    document.getElementById('input-hours').value       = act.hours;
+
+    // Foto
+    App.photoBase64 = act.photo || null;
+    Photo.updatePreview(App.photoBase64);
+
+    // Estado de edição
+    App.editingId = id;
+    const btnText = document.getElementById('btn-save-text');
+    const btn     = document.getElementById('btn-save');
+    btnText.textContent = 'Atualizar Registro';
+    btn.classList.add('updating');
+
+    // Scroll suave até o formulário
+    document.getElementById('input-date').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+
+  /**
+   * Exclui um registro após confirmação.
+   * @param {number} id
+   */
+  async deleteActivity(id) {
+    if (!confirm('Tem certeza que deseja excluir este registro? Esta ação não pode ser desfeita.')) return;
+    try {
+      await DB.delete(id);
+      Toast.show('Registro excluído.', 'info');
+      await UI.refreshCurrentStage();
+    } catch (e) {
+      console.error('[Actions] Erro ao excluir:', e);
+      Toast.show('Erro ao excluir. Tente novamente.', 'error');
+    }
+  },
+
+  /** Reseta o formulário para o estado inicial */
+  resetForm() {
+    document.getElementById('input-date').value        = this._todayISO();
+    document.getElementById('input-type').selectedIndex = 0;
+    document.getElementById('input-description').value = '';
+    document.getElementById('input-hours').value       = '';
+    App.editingId   = null;
+    App.photoBase64 = null;
+    Photo.updatePreview(null);
+
+    const btnText = document.getElementById('btn-save-text');
+    const btn     = document.getElementById('btn-save');
+    btnText.textContent = 'Salvar no Diário';
+    btn.classList.remove('updating', 'success');
+  },
+
+  /** Retorna a data de hoje no formato YYYY-MM-DD */
+  _todayISO() {
+    return new Date().toISOString().split('T')[0];
+  },
+
+  /** Feedback visual no botão de salvar */
+  _feedbackBtn(type) {
+    const btn     = document.getElementById('btn-save');
+    const btnText = document.getElementById('btn-save-text');
+    const original = btnText.textContent;
+    btn.classList.add(type === 'saved' ? 'success' : 'success');
+    btnText.textContent = type === 'saved' ? '✓ Salvo!' : '✓ Atualizado!';
+    setTimeout(() => {
+      btn.classList.remove('success', 'updating');
+      btnText.textContent = 'Salvar no Diário';
+    }, 1800);
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   10. MÓDULO DE FOTO
+═══════════════════════════════════════════════════════════════════ */
+const Photo = {
+  /**
+   * Converte o arquivo selecionado em Base64 e armazena no estado.
+   * @param {File} file
+   */
+  process(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      App.photoBase64 = e.target.result;
+      this.updatePreview(App.photoBase64);
+    };
+    reader.readAsDataURL(file);
+  },
+
+  /**
+   * Atualiza a exibição do preview da foto.
+   * @param {string|null} base64 — null para esconder o preview
+   */
+  updatePreview(base64) {
+    const previewWrap = document.getElementById('photo-preview-wrap');
+    const previewImg  = document.getElementById('photo-preview-img');
+    const uploadArea  = document.getElementById('photo-upload-area');
+
+    if (base64) {
+      previewImg.src = base64;
+      previewWrap.classList.add('has-photo');
+      uploadArea.style.display = 'none';
+    } else {
+      previewImg.src = '';
+      previewWrap.classList.remove('has-photo');
+      uploadArea.style.display = '';
+      // Reseta o input file para permitir re-upload do mesmo arquivo
+      document.getElementById('input-photo').value = '';
+    }
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   11. MÓDULO DE CONFIGURAÇÕES
+═══════════════════════════════════════════════════════════════════ */
+const Settings = {
+  /** Abre o modal de configurações e popula os campos */
+  open() {
+    document.getElementById('cfg-user-name').value = App.config.userName;
+    this._renderStageBlocks();
+    this._renderCategories();
+    Modal.open('settings-modal');
+  },
+
+  /** Gera dinamicamente os blocos de configuração para cada estágio */
+  _renderStageBlocks() {
+    const container = document.getElementById('settings-stages-container');
+    const stageColors = ['#6c63ff', '#00d4a8', '#ff6b6b'];
+
+    container.innerHTML = App.config.stages.map((stage, i) => `
+      <div class="settings-stage-block">
+        <div class="settings-stage-title" style="color: ${stageColors[i]}">
+          <i class="fa-solid fa-circle" style="font-size:0.5rem;"></i>
+          ${stage.name}
+        </div>
+        <div class="settings-row">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="cfg-stage-name-${i}">Nome do Estágio</label>
+            <input type="text" class="form-input" id="cfg-stage-name-${i}"
+              value="${this._escapeAttr(stage.name)}" placeholder="Ex: 7º Semestre" />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="cfg-stage-goal-${i}">Meta (horas)</label>
+            <input type="number" class="form-input" id="cfg-stage-goal-${i}"
+              value="${stage.goal}" min="1" max="999" step="1" />
+          </div>
+        </div>
+        <div class="form-group mt-sm" style="margin-bottom:0">
+          <label class="form-label" for="cfg-stage-school-${i}">Escola / Instituição</label>
+          <input type="text" class="form-input" id="cfg-stage-school-${i}"
+            value="${this._escapeAttr(stage.school)}" placeholder="Nome da escola ou instituição" />
+        </div>
+      </div>
+    `).join('');
+  },
+
+  /** Renderiza as tags de categorias */
+  _renderCategories() {
+    const list = document.getElementById('category-tag-list');
+    list.innerHTML = App.config.categories.map((cat, i) => `
+      <div class="category-tag">
+        ${this._escapeHtml(cat)}
+        <span class="remove-cat" onclick="Settings.removeCategory(${i})" aria-label="Remover categoria ${cat}">
+          <i class="fa-solid fa-xmark"></i>
+        </span>
+      </div>
+    `).join('');
+  },
+
+  /** Remove uma categoria pelo índice */
+  removeCategory(index) {
+    App.config.categories.splice(index, 1);
+    this._renderCategories();
+  },
+
+  /** Adiciona uma nova categoria à lista */
+  addCategory() {
+    const input = document.getElementById('cfg-new-category');
+    const name  = input.value.trim();
+    if (!name)                                 { Toast.show('Digite um nome para a categoria.', 'error'); return; }
+    if (App.config.categories.includes(name))  { Toast.show('Categoria já existe.', 'error'); return; }
+    if (App.config.categories.length >= 20)    { Toast.show('Limite de 20 categorias atingido.', 'error'); return; }
+    App.config.categories.push(name);
+    input.value = '';
+    this._renderCategories();
+  },
+
+  /** Coleta, valida e persiste as configurações */
+  save() {
+    const userName = document.getElementById('cfg-user-name').value.trim();
+    if (!userName) { Toast.show('Informe seu nome.', 'error'); return; }
+
+    App.config.userName = userName;
+
+    App.config.stages.forEach((stage, i) => {
+      stage.name   = document.getElementById(`cfg-stage-name-${i}`)?.value.trim()  || stage.name;
+      stage.school = document.getElementById(`cfg-stage-school-${i}`)?.value.trim() || stage.school;
+      const goal   = parseInt(document.getElementById(`cfg-stage-goal-${i}`)?.value, 10);
+      stage.goal   = isNaN(goal) || goal < 1 ? 120 : goal;
+    });
+
+    Config.save();
+    UI.applyConfig();
+    Modal.close('settings-modal');
+    Toast.show('Configurações salvas com sucesso!', 'success');
+    // Recarrega dados para atualizar dashboard com nova meta
+    UI.refreshCurrentStage();
+  },
+
+  _escapeAttr(str) { return String(str || '').replace(/"/g, '&quot;'); },
+  _escapeHtml(str) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(String(str || '')));
+    return div.innerHTML;
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   12. MÓDULO DE RELATÓRIO
+═══════════════════════════════════════════════════════════════════ */
+const Report = {
+  /**
+   * Gera o relatório textual do estágio atual e abre o modal.
+   */
+  async generate() {
+    const stage      = App.config.stages[App.currentStage];
+    const activities = await DB.getByStage(App.currentStage);
+    const totalHours = activities.reduce((sum, a) => sum + (parseFloat(a.hours) || 0), 0);
+    const pct        = Math.min(100, ((totalHours / stage.goal) * 100)).toFixed(1);
+
+    // Horas por categoria
+    const byCategory = {};
+    activities.forEach(a => {
+      byCategory[a.type] = (byCategory[a.type] || 0) + (parseFloat(a.hours) || 0);
+    });
+
+    // Monta o texto formatado
+    const separator = '='.repeat(60);
+    const subSep    = '-'.repeat(60);
+
+    let report = `${separator}\n`;
+    report += `RELATÓRIO DE ESTÁGIO\n`;
+    report += `${separator}\n\n`;
+    report += `Estagiário(a): ${App.config.userName}\n`;
+    report += `Estágio:       ${stage.name}\n`;
+    report += `Instituição:   ${stage.school}\n`;
+    report += `Gerado em:     ${new Date().toLocaleDateString('pt-BR', { dateStyle: 'long' })}\n\n`;
+
+    report += `${separator}\n`;
+    report += `RESUMO DE HORAS\n`;
+    report += `${separator}\n`;
+    report += `Total registrado: ${totalHours.toFixed(1)}h de ${stage.goal}h (${pct}%)\n\n`;
+
+    if (Object.keys(byCategory).length > 0) {
+      report += `Por tipo de atividade:\n`;
+      Object.entries(byCategory).forEach(([cat, h]) => {
+        report += `  - ${cat}: ${h.toFixed(1)}h\n`;
+      });
+      report += '\n';
+    }
+
+    if (activities.length > 0) {
+      report += `${separator}\n`;
+      report += `REGISTRO DETALHADO (${activities.length} atividades)\n`;
+      report += `${separator}\n\n`;
+
+      activities.forEach((act, idx) => {
+        const dateFormatted = new Date(act.date + 'T12:00:00')
+          .toLocaleDateString('pt-BR', { dateStyle: 'long' });
+        report += `[${idx + 1}] ${dateFormatted}\n`;
+        report += `    Tipo:      ${act.type}\n`;
+        report += `    Duração:   ${parseFloat(act.hours).toFixed(1)}h\n`;
+        report += `    Descrição: ${act.description}\n`;
+        if (act.photo) report += `    Evidência: [Foto anexada]\n`;
+        report += `${subSep}\n`;
+      });
+    } else {
+      report += 'Nenhum registro encontrado para este estágio.\n';
+    }
+
+    report += `\n${separator}\n`;
+    report += `Relatório gerado pelo Diário de Estágio (PWA Offline-First)\n`;
+    report += `${separator}\n`;
+
+    document.getElementById('report-textarea').value = report;
+    Modal.open('report-modal');
+  },
+
+  /** Copia o conteúdo do relatório para a área de transferência */
+  async copyToClipboard() {
+    const text = document.getElementById('report-textarea').value;
+    try {
+      await navigator.clipboard.writeText(text);
+      Toast.show('Relatório copiado para a área de transferência!', 'success');
+    } catch {
+      // Fallback para browsers mais antigos
+      document.getElementById('report-textarea').select();
+      document.execCommand('copy');
+      Toast.show('Relatório copiado!', 'success');
+    }
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   13. MÓDULO DE BACKUP
+═══════════════════════════════════════════════════════════════════ */
+const Backup = {
+  /** Serializa todo o banco e força o download de um arquivo .json */
+  async download() {
+    try {
+      const activities = await DB.getAll();
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        config: App.config,
+        activities,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      const date = new Date().toISOString().split('T')[0];
+      a.href     = url;
+      a.download = `backup_diario_estagio_${date}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      Toast.show('Backup baixado com sucesso!', 'success');
+    } catch (e) {
+      console.error('[Backup] Erro:', e);
+      Toast.show('Erro ao gerar backup.', 'error');
+    }
+  },
+
+  /**
+   * Restaura dados a partir de um arquivo .json de backup.
+   * @param {File} file
+   */
+  async restore(file) {
+    if (!file) return;
+    if (!confirm(
+      'ATENÇÃO: Restaurar o backup substituirá TODOS os dados atuais do app.\n\n' +
+      'Seus registros existentes serão perdidos.\n\nDeseja continuar?'
+    )) return;
+
+    try {
+      const text    = await file.text();
+      const payload = JSON.parse(text);
+
+      // Validação básica do arquivo
+      if (!payload.activities || !Array.isArray(payload.activities)) {
+        Toast.show('Arquivo de backup inválido.', 'error');
+        return;
+      }
+
+      // Restaura config se existir
+      if (payload.config) {
+        App.config = payload.config;
+        Config.save();
+        UI.applyConfig();
+      }
+
+      // Restaura atividades
+      await DB.replaceAll(payload.activities);
+      await UI.refreshCurrentStage();
+      Toast.show(`Backup restaurado! ${payload.activities.length} registros recuperados.`, 'success');
+    } catch (e) {
+      console.error('[Backup] Erro ao restaurar:', e);
+      Toast.show('Erro ao ler o arquivo. Verifique se é um backup válido.', 'error');
+    }
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   14. MODAL — UTILITÁRIO
+═══════════════════════════════════════════════════════════════════ */
+const Modal = {
+  open(id)  {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+  },
+  close(id) {
+    document.getElementById(id).classList.remove('open');
+    document.body.style.overflow = '';
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   15. UI — ORQUESTRADOR GERAL
+═══════════════════════════════════════════════════════════════════ */
+const UI = {
+  /**
+   * Troca o estágio ativo, atualiza tema e recarrega dados.
+   * @param {number} index
+   */
+  async switchStage(index) {
+    App.currentStage = index;
+
+    // Atualiza tabs
+    document.querySelectorAll('.stage-tab').forEach((tab, i) => {
+      tab.classList.toggle('active', i === index);
+      tab.setAttribute('aria-selected', i === index);
+    });
+
+    // Aplica tema cromático
+    Theme.apply(index);
+
+    // Anima o dashboard
+    const dashCard = document.getElementById('dashboard-card');
+    dashCard.classList.remove('context-transition');
+    void dashCard.offsetWidth; // force reflow
+    dashCard.classList.add('context-transition');
+
+    await this.refreshCurrentStage();
+  },
+
+  /**
+   * Recarrega os dados do estágio atual e re-renderiza dashboard + feed.
+   */
+  async refreshCurrentStage() {
+    const activities = await DB.getByStage(App.currentStage);
+    Dashboard.render(activities);
+    ActivityFeed.render(activities);
+  },
+
+  /**
+   * Aplica configuração na UI (tabs, nome do usuário, etc.)
+   */
+  applyConfig() {
+    document.getElementById('user-display-name').textContent = App.config.userName;
+
+    // Atualiza nomes das tabs
+    App.config.stages.forEach((stage, i) => {
+      const tab = document.getElementById(`tab-${i}`);
+      if (tab) tab.textContent = stage.name;
+    });
+
+    // Recarrega select de tipos de atividade
+    this.populateCategorySelect();
+  },
+
+  /** Popula o select de tipo de atividade com as categorias configuradas */
+  populateCategorySelect() {
+    const select = document.getElementById('input-type');
+    const currentVal = select.value;
+    select.innerHTML = App.config.categories.map(cat =>
+      `<option value="${cat}">${cat}</option>`
+    ).join('');
+    // Mantém seleção atual se ainda existir
+    if (App.config.categories.includes(currentVal)) select.value = currentVal;
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   16. PWA — SERVICE WORKER & INSTALL PROMPT
+═══════════════════════════════════════════════════════════════════ */
+const PWA = {
+  init() {
+    // Registra o Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('[PWA] Service Worker registrado:', reg.scope))
+        .catch(err => console.warn('[PWA] Falha ao registrar SW:', err));
+    }
+
+    // Captura o evento de instalação para exibir o banner personalizado
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      App.deferredInstall = e;
+      document.getElementById('install-banner').classList.add('visible');
+    });
+
+    // Esconde o banner quando o app é instalado
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('install-banner').classList.remove('visible');
+      App.deferredInstall = null;
+      Toast.show('App instalado com sucesso!', 'success');
+    });
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   17. INICIALIZAÇÃO
+═══════════════════════════════════════════════════════════════════ */
+async function init() {
+  try {
+    // 1. Carrega configurações do localStorage
+    Config.load();
+
+    // 2. Abre o banco IndexedDB
+    await DB.open();
+
+    // 3. Inicializa sistemas de UI
+    Toast.init();
+    Theme.apply(0);
+
+    // 4. Aplica configuração na UI
+    UI.applyConfig();
+
+    // 5. Define a data de hoje no formulário
+    document.getElementById('input-date').value = Actions._todayISO();
+
+    // 6. Carrega os dados do primeiro estágio
+    await UI.refreshCurrentStage();
+
+    // 7. Registra o Service Worker e lida com install prompt
+    PWA.init();
+
+    // 8. Vincula todos os event listeners
+    bindEvents();
+
+    console.log('[App] Inicializado com sucesso.');
+  } catch (e) {
+    console.error('[App] Falha na inicialização:', e);
+    Toast.show('Erro ao inicializar o aplicativo. Verifique o console.', 'error');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   18. EVENT LISTENERS
+═══════════════════════════════════════════════════════════════════ */
+function bindEvents() {
+
+  // ── Stage Switcher ──────────────────────────────────────────────
+  document.querySelectorAll('.stage-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      UI.switchStage(parseInt(tab.dataset.stage));
+      Actions.resetForm();
+    });
+  });
+
+  // ── Formulário ─────────────────────────────────────────────────
+  document.getElementById('btn-save').addEventListener('click', () => Actions.saveActivity());
+
+  // Upload de foto
+  document.getElementById('input-photo').addEventListener('change', (e) => {
+    Photo.process(e.target.files?.[0]);
+  });
+
+  // Remoção de foto
+  document.getElementById('btn-remove-photo').addEventListener('click', () => {
+    App.photoBase64 = null;
+    Photo.updatePreview(null);
+  });
+
+  // ── Header ─────────────────────────────────────────────────────
+  document.getElementById('btn-settings').addEventListener('click', () => Settings.open());
+  document.getElementById('btn-report').addEventListener('click',   () => Report.generate());
+  document.getElementById('btn-backup-download').addEventListener('click', () => Backup.download());
+
+  // ── Modais — fechar ────────────────────────────────────────────
+  document.getElementById('btn-close-settings').addEventListener('click', () => Modal.close('settings-modal'));
+  document.getElementById('btn-close-report').addEventListener('click',   () => Modal.close('report-modal'));
+  document.getElementById('btn-close-report-2').addEventListener('click', () => Modal.close('report-modal'));
+
+  // Fechar modal ao clicar no overlay
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) Modal.close(overlay.id);
+    });
+  });
+
+  // ── Settings ───────────────────────────────────────────────────
+  document.getElementById('btn-save-settings').addEventListener('click',  () => Settings.save());
+  document.getElementById('btn-add-category').addEventListener('click',   () => Settings.addCategory());
+  document.getElementById('cfg-new-category').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') Settings.addCategory();
+  });
+
+  // ── Relatório ──────────────────────────────────────────────────
+  document.getElementById('btn-copy-report').addEventListener('click', () => Report.copyToClipboard());
+
+  // ── Backup ─────────────────────────────────────────────────────
+  document.getElementById('backup-restore').addEventListener('change', (e) => {
+    Backup.restore(e.target.files?.[0]);
+    e.target.value = ''; // reset para permitir re-importar o mesmo arquivo
+  });
+
+  // ── Install Banner ──────────────────────────────────────────────
+  document.getElementById('btn-install').addEventListener('click', async () => {
+    if (!App.deferredInstall) return;
+    App.deferredInstall.prompt();
+    const result = await App.deferredInstall.userChoice;
+    if (result.outcome === 'accepted') App.deferredInstall = null;
+  });
+
+  document.getElementById('btn-close-banner').addEventListener('click', () => {
+    document.getElementById('install-banner').classList.remove('visible');
+  });
+
+  // ── Fechar modal com ESC ────────────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    Modal.close('settings-modal');
+    Modal.close('report-modal');
+  });
+}
+
+// ── Bootstrap ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
